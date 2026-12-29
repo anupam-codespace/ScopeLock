@@ -78,7 +78,7 @@ export const supabaseProjectService: ProjectService = {
       coverTone: p.cover_tone,
       coverInitials: p.cover_initials,
       status: p.status,
-      briefOwner: p.brief_owner,
+      briefOwner: p.brief_owner as Project["briefOwner"],
       targetDueDate: p.target_due_date ?? "",
       includedRevisionRounds: p.included_revision_rounds,
       activeBaselineVersionId: p.active_baseline_version_id ?? undefined,
@@ -274,7 +274,7 @@ export const supabaseProjectService: ProjectService = {
       coverTone: p.cover_tone,
       coverInitials: p.cover_initials,
       status: p.status,
-      briefOwner: p.brief_owner,
+      briefOwner: p.brief_owner as Project["briefOwner"],
       targetDueDate: p.target_due_date ?? "",
       includedRevisionRounds: p.included_revision_rounds,
       activeBaselineVersionId: p.active_baseline_version_id ?? undefined,
@@ -305,7 +305,7 @@ export const supabaseProjectService: ProjectService = {
       email: i.invited_email,
       name: i.invited_name,
       note: i.note ?? undefined,
-      firstStep: i.first_step,
+      firstStep: i.first_step as ProjectInvitation["firstStep"],
       status: i.status,
       createdAt: i.created_at,
       expiresAt: i.expires_at,
@@ -337,7 +337,7 @@ export const supabaseProjectService: ProjectService = {
       projectId: t.project_id,
       linkedReqId: t.linked_req_id ?? undefined,
       linkedChangeRequestId: t.linked_change_request_id ?? undefined,
-      source: t.source,
+      source: t.source as ClarificationThread["source"],
       question: t.question,
       status: t.status,
       resolutionSummary: t.resolution_summary ?? undefined,
@@ -425,7 +425,7 @@ export const supabaseProjectService: ProjectService = {
               modelLabel: assess.model_label,
               isMock: assess.is_mock as true,
               classification: assess.classification,
-              confidence: assess.confidence,
+              confidence: assess.confidence as "clear_match" | "needs_verification" | "insufficient_context",
               summary: assess.summary,
               whyBullets: (assess.why_bullets ?? []) as unknown as string[],
               overlapBullets: (assess.overlap_bullets ?? []) as unknown as string[],
@@ -505,7 +505,7 @@ export const supabaseProjectService: ProjectService = {
         p_email: input.clientEmail,
         p_name: input.clientName,
         p_first_step: input.briefOwner === "pro" ? "review_brief" : "submit_brief",
-        p_note: input.inviteNote ?? null,
+        p_note: input.inviteNote || undefined,
       });
     }
 
@@ -520,7 +520,7 @@ export const supabaseProjectService: ProjectService = {
       coverTone: data.cover_tone,
       coverInitials: data.cover_initials,
       status: data.status,
-      briefOwner: data.brief_owner,
+      briefOwner: data.brief_owner as Project["briefOwner"],
       targetDueDate: data.target_due_date ?? "",
       includedRevisionRounds: data.included_revision_rounds,
       createdAt: data.created_at,
@@ -548,7 +548,7 @@ export const supabaseProjectService: ProjectService = {
       coverTone: data.cover_tone,
       coverInitials: data.cover_initials,
       status: data.status,
-      briefOwner: data.brief_owner,
+      briefOwner: data.brief_owner as Project["briefOwner"],
       targetDueDate: data.target_due_date ?? "",
       includedRevisionRounds: data.included_revision_rounds,
       createdAt: data.created_at,
@@ -623,7 +623,7 @@ export const supabaseProjectService: ProjectService = {
       project_id: projectId,
       baseline_version_id: ws.project.activeBaselineVersionId,
       handover_notes: payload.handoverNotes,
-      package_links: payload.packageLinks as unknown as Json,
+      package_links: payload.packageLinks as unknown as NonNullable<Json>,
       submitted_by: userId,
     });
     if (error) throw new Error("Could not submit final delivery.");
@@ -776,7 +776,7 @@ export const supabaseBriefService: BriefService = {
     const { data, error } = await supabase
       .from("brief_inputs")
       .update({
-        transcript_segments: segments as unknown as Json,
+        transcript_segments: segments as unknown as NonNullable<Json>,
         transcript_status: markReviewed ? "reviewed" : "needs_review",
         reviewed_at: markReviewed ? new Date().toISOString() : null,
       })
@@ -811,9 +811,9 @@ export const supabaseBriefService: BriefService = {
 
     const payload = {
       summary: patch.summary,
-      requirements: patch.requirements as unknown as Json,
-      exclusions: patch.exclusions as unknown as Json,
-      milestones: patch.milestones as unknown as Json,
+      requirements: patch.requirements as unknown as NonNullable<Json>,
+      exclusions: patch.exclusions as unknown as NonNullable<Json>,
+      milestones: patch.milestones as unknown as NonNullable<Json>,
       included_revision_rounds: patch.includedRevisionRounds,
     };
 
@@ -879,7 +879,7 @@ export const supabaseBriefService: BriefService = {
     const { supabase } = await requireUserId();
     const { error } = await supabase.rpc("approve_brief_version", {
       p_brief_version_id: versionId,
-      p_note: note ?? null,
+      p_note: note || undefined,
     });
     if (error) throw new Error("Could not record approval.");
     const ws = await supabaseProjectService.getWorkspace(projectId);
@@ -913,7 +913,7 @@ export const supabaseBriefService: BriefService = {
       id: data.id,
       projectId: data.project_id,
       linkedReqId: data.linked_req_id ?? undefined,
-      source: data.source,
+      source: data.source as ClarificationThread["source"],
       question: data.question,
       status: data.status,
       messages: [],
@@ -960,7 +960,7 @@ export const supabaseBriefService: BriefService = {
     return {
       id: data.id,
       projectId: data.project_id,
-      source: data.source,
+      source: data.source as ClarificationThread["source"],
       question: data.question,
       status: data.status,
       resolutionSummary: data.resolution_summary ?? undefined,
@@ -983,7 +983,7 @@ export const supabaseBriefService: BriefService = {
     return {
       id: data.id,
       projectId: data.project_id,
-      source: data.source,
+      source: data.source as ClarificationThread["source"],
       question: data.question,
       status: data.status,
       messages: [],
@@ -1218,7 +1218,7 @@ export const supabaseChangeRequestService: ChangeRequestService = {
     const { error } = await supabase.rpc("record_scope_decision", {
       p_change_request_id: requestId,
       p_decision: payload.decision,
-      p_note: payload.note || null,
+      p_note: payload.note || undefined,
     });
     if (error) throw new Error("Could not record decision.");
     const { data: cr } = await supabase.from("change_requests").select("project_id").eq("id", requestId).single();
@@ -1258,7 +1258,7 @@ export const supabaseNotificationService: NotificationService = {
       recipientRole: "pro",
       projectId: n.project_id ?? "",
       projectTitle: "Project",
-      category: n.category,
+      category: n.category as AppNotification["category"],
       title: n.title,
       body: n.body,
       targetHref: n.target_href,

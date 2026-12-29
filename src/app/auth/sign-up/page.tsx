@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { signUpSchema } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/providers/app-providers";
-import { authService } from "@/services";
+import { authService, IS_MOCK_MODE } from "@/services";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ScopeLockLogo } from "@/components/brand/scopelock-logo";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/controls";
@@ -29,6 +30,8 @@ export default function SignUpPage() {
   const router = useRouter();
   const { switchRole, refreshUser } = useSession();
   const [submitted, setSubmitted] = React.useState(false);
+  const [needsVerify, setNeedsVerify] = React.useState(false);
+  const [authErr, setAuthErr] = React.useState<string | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(signUpSchema),
@@ -45,15 +48,41 @@ export default function SignUpPage() {
   const selectedRole = form.watch("role");
 
   const onSubmit = async (values: FormValues) => {
-    await switchRole(values.role);
-    await authService.updateProfile({
-      name: values.name,
-      email: values.email,
-      onboardingCompleted: false,
+    setAuthErr(null);
+    if (IS_MOCK_MODE) {
+      await switchRole(values.role);
+      await authService.updateProfile({
+        name: values.name,
+        email: values.email,
+        onboardingCompleted: false,
+      });
+      await refreshUser();
+      setSubmitted(true);
+      toast.success("Account preview created — let's finish setting up your workspace.");
+      return;
+    }
+
+    const supabase = createSupabaseBrowserClient();
+    const { data, error } = await supabase.auth.signUp({
+      email: values.email.trim(),
+      password: values.password,
+      options: {
+        data: { full_name: values.name.trim(), preferred_role: values.role },
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+      },
     });
-    await refreshUser();
+    if (error) {
+      setAuthErr(error.message || "Could not create account. Please try again.");
+      return;
+    }
+    if (data.session) {
+      await refreshUser();
+      toast.success("Account created! Let's personalize your workspace.");
+      router.push("/onboarding");
+      return;
+    }
+    setNeedsVerify(true);
     setSubmitted(true);
-    toast.success("Account preview created — let's finish setting up your workspace.");
   };
 
   if (submitted) {
@@ -63,12 +92,16 @@ export default function SignUpPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-bg text-success">
             <CheckCircle2 className="h-6 w-6" />
           </div>
-          <h1 className="font-serif text-2xl font-medium text-navy">You&rsquo;re almost in</h1>
+          <h1 className="font-serif text-2xl font-medium text-navy">
+            {needsVerify ? "Check your inbox" : "You're almost in"}
+          </h1>
           <p className="text-sm text-ink-secondary leading-relaxed">
-            In production, we&rsquo;d send a verification link to your email. In local preview mode, you can head straight to onboarding.
+            {needsVerify
+              ? "We sent a verification link to your email address. Click it to confirm your account and start collaborating."
+              : "In production, we'd send a verification link to your email. In local preview mode, you can head straight to onboarding."}
           </p>
-          <Button size="lg" className="w-full" onClick={() => router.push("/onboarding")}>
-            Continue to Onboarding
+          <Button size="lg" className="w-full" onClick={() => router.push(needsVerify ? "/auth/sign-in" : "/onboarding")}>
+            {needsVerify ? "Go to Sign In" : "Continue to Onboarding"}
           </Button>
         </div>
       </div>
@@ -174,8 +207,14 @@ export default function SignUpPage() {
             <FieldError message={form.formState.errors.acceptedTerms?.message} />
           </div>
 
+          {authErr && (
+            <div role="alert" className="rounded-xl border border-[#f6cbcb] bg-danger-bg px-3.5 py-2.5 text-xs font-medium text-danger-ink">
+              {authErr}
+            </div>
+          )}
+
           <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
-            Create Workspace Preview
+            {form.formState.isSubmitting ? "Creating account..." : IS_MOCK_MODE ? "Create Workspace Preview" : "Create Account"}
           </Button>
         </form>
       </div>

@@ -22,7 +22,8 @@ import {
 } from "lucide-react";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { useSession } from "@/providers/app-providers";
-import { notificationService, projectService } from "@/services";
+import { IS_MOCK_MODE, notificationService, projectService } from "@/services";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ScopeLockLogo } from "@/components/brand/scopelock-logo";
 import { AvatarCircle } from "@/components/shared/badges";
 import { Button } from "@/components/ui/button";
@@ -226,23 +227,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" side="top" className="w-60">
-            <DropdownMenuLabel>Demo Perspective</DropdownMenuLabel>
-            <DropdownMenuItem onClick={() => void switchRole(role === "pro" ? "client" : "pro")}>
-              <ArrowLeftRight className="h-4 w-4 text-violet-solid" />
-              Switch to {role === "pro" ? "Client View" : "Professional View"}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={resetDemoData}>
-              <RotateCcw className="h-4 w-4 text-ink-muted" />
-              Reset Demo Data
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            {IS_MOCK_MODE && (
+              <>
+                <DropdownMenuLabel>Demo Perspective</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => void switchRole(role === "pro" ? "client" : "pro")}>
+                  <ArrowLeftRight className="h-4 w-4 text-violet-solid" />
+                  Switch to {role === "pro" ? "Client View" : "Professional View"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={resetDemoData}>
+                  <RotateCcw className="h-4 w-4 text-ink-muted" />
+                  Reset Demo Data
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem onClick={() => router.push("/settings")}>
               <Settings className="h-4 w-4 text-ink-muted" />
               Account Settings
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push("/auth/sign-in")}>
+            <DropdownMenuItem
+              onClick={async () => {
+                if (!IS_MOCK_MODE) {
+                  const supabase = createSupabaseBrowserClient();
+                  await supabase.auth.signOut();
+                }
+                router.push("/auth/sign-in");
+              }}
+            >
               <LogOut className="h-4 w-4 text-ink-muted" />
-              Sign Out (Demo)
+              Sign Out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -277,23 +290,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 lg:pl-[240px]">
-        {/* Transparent Demo / Mock Mode Strip */}
-        <div className="no-print bg-violet-tint border-b border-border/80 px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-ink-secondary">
-          <p className="flex items-center gap-2 min-w-0">
-            <span className="inline-block h-2 w-2 rounded-full bg-violet shrink-0" />
-            <span className="truncate">
-              <strong>Local Preview Mode</strong> — Mock data &amp; simulated Sarvam AI responses (no real backend connected).
-            </span>
-          </p>
-          <button
-            type="button"
-            onClick={() => void switchRole(role === "pro" ? "client" : "pro")}
-            className="inline-flex items-center gap-1 font-semibold text-violet-solid hover:text-violet-hover cursor-pointer whitespace-nowrap"
-          >
-            <ArrowLeftRight className="h-3 w-3" />
-            Viewing as {role === "pro" ? "Pro" : "Client"} · Switch
-          </button>
-        </div>
+        {/* Transparent Demo / Mock Mode Strip (hidden in live Supabase mode) */}
+        {IS_MOCK_MODE && (
+          <div className="no-print bg-violet-tint border-b border-border/80 px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-ink-secondary">
+            <p className="flex items-center gap-2 min-w-0">
+              <span className="inline-block h-2 w-2 rounded-full bg-violet shrink-0" />
+              <span className="truncate">
+                <strong>Local Preview Mode</strong> — Mock data &amp; live Sarvam AI routes.
+              </span>
+            </p>
+            <button
+              type="button"
+              onClick={() => void switchRole(role === "pro" ? "client" : "pro")}
+              className="inline-flex items-center gap-1 font-semibold text-violet-solid hover:text-violet-hover cursor-pointer whitespace-nowrap"
+            >
+              <ArrowLeftRight className="h-3 w-3" />
+              Viewing as {role === "pro" ? "Pro" : "Client"} · Switch
+            </button>
+          </div>
+        )}
 
         {/* Sticky Top Bar */}
         <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-ivory/95 backdrop-blur-sm px-4 sm:px-6 lg:px-7">

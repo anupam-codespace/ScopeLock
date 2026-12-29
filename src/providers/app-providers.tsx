@@ -27,6 +27,8 @@ function SessionProvider({ children }: { children: React.ReactNode }) {
     try {
       const current = await authService.getCurrentUser();
       setUser(current);
+    } catch {
+      setUser(null);
     } finally {
       setIsLoading(false);
     }

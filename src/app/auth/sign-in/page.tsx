@@ -9,6 +9,8 @@ import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { signInSchema } from "@/lib/validation";
 import { useSession } from "@/providers/app-providers";
+import { IS_MOCK_MODE } from "@/services";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { ScopeLockLogo, EditorialSpot } from "@/components/brand/scopelock-logo";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label } from "@/components/ui/input";
@@ -17,8 +19,9 @@ type FormValues = { email: string; password: string };
 
 export default function SignInPage() {
   const router = useRouter();
-  const { switchRole } = useSession();
+  const { switchRole, refreshUser } = useSession();
   const [showPassword, setShowPassword] = React.useState(false);
+  const [authErr, setAuthErr] = React.useState<string | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(signInSchema),
@@ -26,9 +29,26 @@ export default function SignInPage() {
   });
 
   const onSubmit = async (values: FormValues) => {
-    const inferredRole = values.email.toLowerCase().includes("client") ? "client" : "pro";
-    await switchRole(inferredRole);
-    toast.success("Signed in (local preview mode — no real authentication yet).");
+    setAuthErr(null);
+    if (IS_MOCK_MODE) {
+      const inferredRole = values.email.toLowerCase().includes("client") ? "client" : "pro";
+      await switchRole(inferredRole);
+      toast.success("Signed in (local preview mode).");
+      router.push("/dashboard");
+      return;
+    }
+
+    const supabase = createSupabaseBrowserClient();
+    const { error } = await supabase.auth.signInWithPassword({
+      email: values.email.trim(),
+      password: values.password,
+    });
+    if (error) {
+      setAuthErr("Email or password didn't match. Please try again.");
+      return;
+    }
+    await refreshUser();
+    toast.success("Welcome back to ScopeLock.");
     router.push("/dashboard");
   };
 
@@ -120,38 +140,46 @@ export default function SignInPage() {
                 <FieldError message={form.formState.errors.password?.message} />
               </div>
 
+              {authErr && (
+                <div role="alert" className="rounded-xl border border-[#f6cbcb] bg-danger-bg px-3.5 py-2.5 text-xs font-medium text-danger-ink">
+                  {authErr}
+                </div>
+              )}
+
               <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
-                Sign In
+                {form.formState.isSubmitting ? "Signing in..." : "Sign In"}
               </Button>
             </form>
 
-            <div className="rounded-xl bg-violet-tint border border-[#dcd2fb] p-3 text-xs text-ink-secondary leading-relaxed">
-              <strong>Demo tip:</strong> Authentication is simulated locally. Enter any valid email and 6+ character password — or jump straight in below.
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={async () => {
-                    await switchRole("pro");
-                    router.push("/dashboard");
-                  }}
-                >
-                  Enter as Professional
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={async () => {
-                    await switchRole("client");
-                    router.push("/dashboard");
-                  }}
-                >
-                  Enter as Client
-                </Button>
+            {IS_MOCK_MODE && (
+              <div className="rounded-xl bg-violet-tint border border-[#dcd2fb] p-3 text-xs text-ink-secondary leading-relaxed">
+                <strong>Demo tip:</strong> Authentication is simulated locally. Enter any valid email and 6+ character password — or jump straight in below.
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={async () => {
+                      await switchRole("pro");
+                      router.push("/dashboard");
+                    }}
+                  >
+                    Enter as Professional
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={async () => {
+                      await switchRole("client");
+                      router.push("/dashboard");
+                    }}
+                  >
+                    Enter as Client
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <p className="text-center text-sm text-ink-secondary">

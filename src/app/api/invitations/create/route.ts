@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     p_email: parsed.data.email,
     p_name: parsed.data.name,
     p_first_step: parsed.data.firstStep,
-    p_note: parsed.data.note ?? null,
+    p_note: parsed.data.note || undefined,
   });
 
   if (error || !data || data.length === 0) {

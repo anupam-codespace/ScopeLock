@@ -7,6 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, MailCheck } from "lucide-react";
 import { resetPasswordSchema } from "@/lib/validation";
 import { ScopeLockLogo } from "@/components/brand/scopelock-logo";
+import { IS_MOCK_MODE } from "@/services";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label } from "@/components/ui/input";
 
@@ -38,7 +40,18 @@ export default function ResetPasswordPage() {
               </Button>
             </div>
           ) : (
-            <form onSubmit={form.handleSubmit(() => setSent(true))} className="space-y-4">
+            <form
+              onSubmit={form.handleSubmit(async (v) => {
+                if (!IS_MOCK_MODE) {
+                  const supabase = createSupabaseBrowserClient();
+                  await supabase.auth.resetPasswordForEmail(v.email.trim(), {
+                    redirectTo: `${window.location.origin}/auth/callback?next=/settings`,
+                  });
+                }
+                setSent(true);
+              })}
+              className="space-y-4"
+            >
               <div className="space-y-1">
                 <h1 className="font-serif text-2xl font-medium text-navy">Reset your password</h1>
                 <p className="text-sm text-ink-secondary">
