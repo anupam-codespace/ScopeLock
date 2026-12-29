@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, CheckCircle2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { projectService } from "@/services";
+import { IS_MOCK_MODE, projectService } from "@/services";
 import { formatShortDate } from "@/lib/utils";
 import { useSession } from "@/providers/app-providers";
 import { ScopeLockLogo, EditorialSpot } from "@/components/brand/scopelock-logo";
@@ -17,12 +17,13 @@ export default function InviteAcceptPage() {
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
   const qc = useQueryClient();
-  const { refreshUser } = useSession();
+  const { user, refreshUser } = useSession();
   const [declineOpen, setDeclineOpen] = React.useState(false);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["invitation", token],
     queryFn: () => projectService.getInvitationByToken(token),
+    enabled: IS_MOCK_MODE,
   });
 
   const acceptMut = useMutation({
@@ -54,7 +55,49 @@ export default function InviteAcceptPage() {
           </Link>
         </div>
 
-        {isLoading ? (
+        {!IS_MOCK_MODE ? (
+          <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-[var(--shadow-card)] space-y-5">
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-violet-solid">
+                Private Project Invitation
+              </p>
+              <h1 className="font-serif text-[26px] sm:text-3xl font-medium text-navy leading-tight">
+                You&rsquo;ve been invited to collaborate.
+              </h1>
+              <p className="text-sm text-ink-secondary leading-relaxed">
+                For privacy, project details stay protected until you verify this invitation using the matching email account.
+              </p>
+            </div>
+            {user ? (
+              <div className="space-y-3">
+                <p className="text-xs text-ink-muted">
+                  Signed in as <strong>{user.email}</strong>
+                </p>
+                <Button
+                  size="lg"
+                  className="w-full"
+                  onClick={() => acceptMut.mutate()}
+                  disabled={acceptMut.isPending}
+                >
+                  {acceptMut.isPending ? "Verifying & joining..." : "Accept & Join Project"}
+                </Button>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <Button asChild size="lg" className="flex-1">
+                  <Link href={`/auth/sign-in?next=${encodeURIComponent(`/invite/${token}`)}`}>
+                    Sign In to Accept
+                  </Link>
+                </Button>
+                <Button asChild variant="secondary" size="lg" className="flex-1">
+                  <Link href={`/auth/sign-up?next=${encodeURIComponent(`/invite/${token}`)}`}>
+                    Create Client Account
+                  </Link>
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : isLoading ? (
           <div className="h-72 rounded-2xl border border-border bg-surface animate-pulse" />
         ) : isError ? (
           <ErrorState onRetry={() => void refetch()} />

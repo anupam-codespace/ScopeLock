@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
@@ -18,7 +18,18 @@ import { FieldError, Input, Label } from "@/components/ui/input";
 type FormValues = { email: string; password: string };
 
 export default function SignInPage() {
+  return (
+    <React.Suspense fallback={<div className="min-h-dvh bg-ivory" />}>
+      <SignInInner />
+    </React.Suspense>
+  );
+}
+
+function SignInInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextRaw = searchParams.get("next") ?? "/dashboard";
+  const nextPath = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/dashboard";
   const { switchRole, refreshUser } = useSession();
   const [showPassword, setShowPassword] = React.useState(false);
   const [authErr, setAuthErr] = React.useState<string | null>(null);
@@ -34,7 +45,7 @@ export default function SignInPage() {
       const inferredRole = values.email.toLowerCase().includes("client") ? "client" : "pro";
       await switchRole(inferredRole);
       toast.success("Signed in (local preview mode).");
-      router.push("/dashboard");
+      router.push(nextPath);
       return;
     }
 
@@ -49,7 +60,7 @@ export default function SignInPage() {
     }
     await refreshUser();
     toast.success("Welcome back to ScopeLock.");
-    router.push("/dashboard");
+    router.push(nextPath);
   };
 
   return (
