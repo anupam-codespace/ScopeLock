@@ -1,0 +1,167 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Approved ScopeLock Brand Tokens */
+  --color-navy: #182b4d;
+  --color-navy-deep: #12213c;
+  --color-navy-surface: #20375f;
+  --color-navy-border: #2c4673;
+  --color-navy-muted: #b7c4dc;
+
+  --color-violet: #6c63ff;
+  /* #554CE0 keeps white button text above WCAG AA 4.5:1 (5.35:1) */
+  --color-violet-solid: #554ce0;
+  --color-violet-hover: #463dc9;
+  --color-violet-soft: #eeecff;
+  --color-violet-tint: #f3f1fd;
+
+  --color-ivory: #f4f2ed;
+  --color-ivory-soft: #f9f7f3;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f1efe9;
+
+  --color-border: #e3dfd6;
+  --color-border-strong: #cbc5b8;
+
+  --color-ink: #172033;
+  --color-ink-secondary: #435068;
+  --color-ink-muted: #5d6a80;
+
+  /* Semantic Status Palette */
+  --color-success-bg: #e7f6ee;
+  --color-success-ink: #14633e;
+  --color-success: #1b8f58;
+
+  --color-info-bg: #eaf1fd;
+  --color-info-ink: #1b4d9b;
+  --color-info: #2e6fe0;
+
+  --color-warning-bg: #fef3e1;
+  --color-warning-ink: #884905;
+  --color-warning: #d97706;
+
+  --color-danger-bg: #fdecec;
+  --color-danger-ink: #9f1f1f;
+  --color-danger: #dc2626;
+
+  --color-purple-bg: #f1ecfe;
+  --color-purple-ink: #4b25ab;
+  --color-purple: #6e41e2;
+
+  --color-neutral-bg: #eceae4;
+  --color-neutral-ink: #435068;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --shadow-card: 0 1px 2px rgba(24, 43, 77, 0.04), 0 4px 16px rgba(24, 43, 77, 0.04);
+  --shadow-popover: 0 12px 32px rgba(24, 43, 77, 0.14), 0 2px 6px rgba(24, 43, 77, 0.06);
+  --shadow-modal: 0 24px 60px rgba(24, 43, 77, 0.24);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-violet);
+    outline-offset: 2px;
+  }
+
+  .dark-focus:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Tiptap editor clean editorial styling */
+.tiptap {
+  outline: none;
+  min-height: 150px;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--color-ink);
+}
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--color-ink-muted);
+  pointer-events: none;
+  height: 0;
+}
+.tiptap ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+.tiptap ol {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+.tiptap h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+}
+.tiptap blockquote {
+  border-left: 3px solid var(--color-violet);
+  padding-left: 0.75rem;
+  color: var(--color-ink-secondary);
+  margin: 0.5rem 0;
+}
+
+/* Subtle citation jump highlight */
+@keyframes citation-pulse {
+  0% { background-color: var(--color-violet-soft); }
+  100% { background-color: transparent; }
+}
+.animate-citation-pulse {
+  animation: citation-pulse 1.4s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
